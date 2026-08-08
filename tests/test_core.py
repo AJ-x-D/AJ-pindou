@@ -7,6 +7,8 @@ import subprocess
 import sys
 import tempfile
 import unittest
+import hashlib
+import zipfile
 from pathlib import Path
 
 import numpy as np
@@ -50,6 +52,24 @@ class CoreContractTests(unittest.TestCase):
         self.assertIn("canonical Skill", claude)
         self.assertIn("pindou-core", canonical)
         self.assertTrue((ROOT / "skills" / "make-pindou-pattern" / "agents" / "openai.yaml").exists())
+
+    def test_skill_bundle_contains_the_declared_core_wheel(self):
+        skill_root = ROOT / "skills" / "make-pindou-pattern"
+        manifest = json.loads((skill_root / "runtime" / "manifest.json").read_text(encoding="utf-8"))
+        wheel = skill_root / "runtime" / manifest["core"]["wheel"]
+        self.assertTrue(wheel.is_file())
+        self.assertEqual(manifest["core"]["version"], __import__("pindou_core").__version__)
+        self.assertEqual(hashlib.sha256(wheel.read_bytes()).hexdigest(), manifest["core"]["sha256"])
+        package_root = ROOT / "packages" / "pindou-core" / "pindou_core"
+        with zipfile.ZipFile(wheel) as archive:
+            names = set(archive.namelist())
+            self.assertFalse(any(name.startswith("build/") for name in names), "wheel must not contain setuptools build leftovers")
+            for source in package_root.rglob("*"):
+                if not source.is_file() or "__pycache__" in source.parts or "build" in source.parts:
+                    continue
+                relative = source.relative_to(package_root).as_posix()
+                self.assertIn(f"pindou_core/{relative}", names, relative)
+                self.assertEqual(archive.read(f"pindou_core/{relative}"), source.read_bytes(), relative)
 
     def test_packaged_resources_match_checkout_resources(self):
         package_root = ROOT / "packages" / "pindou-core" / "pindou_core" / "resources"

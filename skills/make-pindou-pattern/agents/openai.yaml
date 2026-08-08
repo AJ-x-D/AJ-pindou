@@ -1,4 +1,4 @@
 interface:
   display_name: "Make pindou pattern"
-  short_description: "Create deterministic fuse-bead patterns"
-  default_prompt: "Create a manufacturing-safe fuse-bead pattern using the shared pindou-core CLI and preserve the project quality gates."
+  short_description: "Create fuse-bead patterns without global setup"
+  default_prompt: "Use $make-pindou-pattern to create a manufacturing-safe fuse-bead pattern with its bundled private runtime and quality gates."

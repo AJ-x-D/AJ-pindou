@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "pindou-core"
-version = "0.1.0"
+version = "0.1.1"
 description = "Deterministic core and CLI for fuse-bead pattern manufacturing"
 readme = "README.md"
 requires-python = ">=3.11"
@@ -20,6 +20,7 @@ pindou = "pindou_core.cli.main:main"
 
 [tool.setuptools.packages.find]
 where = ["."]
+exclude = ["build*", "tests*"]
 
 [tool.setuptools.package-data]
 pindou_core = ["resources/**/*.json"]

@@ -13,53 +13,28 @@
 - **Skill**：告诉 Codex 或 Claude Code 如何理解需求、什么时候询问用户、按什么顺序执行。
 - **`pindou-core`**：真正完成网格、颜色、豆子数量、质量检查和文件导出的本地程序。
 
-`pindou-core` 不是别人提供的外部软件，而是本项目自己的核心代码。两部分都在这个仓库里，所以下载仓库后可以直接安装和运行。
+`pindou-core` 不是别人提供的外部软件，而是本项目自己的核心代码。发布版 Skill 会携带这个核心 wheel，并在首次使用时创建私有运行环境；用户无需安装全局 `pindou` 命令。
 
 ### 下载后你会得到什么
 
 - Codex Skill 和 Claude Code 入口；
 - `pindou-core` 核心程序；
 - 程序运行需要的规则文件、板型和色板数据；
-- 示例图片、示例规格和测试；
+- 制作图纸所需的内置资源；
 - 许可证与参考致谢。
 
 方案文档、审核记录和内部讨论文件不放在公开仓库中。
 
 ### 快速开始
 
-在仓库根目录打开 PowerShell：
+安装 `make-pindou-pattern` Skill 后，直接上传图片并说“做成拼豆图”即可。Skill 会生成网格图、分板图和颜色用量表。
 
-```powershell
-python -m pip install -e packages/pindou-core
-pindou doctor --json
-```
-
-如果检查成功，可以运行仓库自带的示例：
-
-```powershell
-pindou run `
-  --spec fixtures/spec-basic.json `
-  --out build/demo-project `
-  --input fixtures/test-4x4.ppm `
-  --mode known-grid `
-  --formats svg,png,bom `
-  --approve-warnings `
-  --json
-```
-
-结果会写入 `build/demo-project`，包括图纸、分板图、BOM 和 manifest。
+首次使用会自动准备当前用户的私有运行环境，不修改全局 Python 或 PATH；需要 Python 3.11+，且首次补齐第三方依赖时需要网络。
 
 ### 在两个宿主中使用
 
-- Codex 使用：`skills/make-pindou-pattern/SKILL.md`
-- Claude Code 使用：`.claude/skills/make-pindou-pattern/SKILL.md`
+- 在 Codex 或 Claude Code 中安装本项目的 `make-pindou-pattern` Skill。
 - 两边调用同一个 `pindou-core`，因此不会因为换了宿主而换一套计算规则。
-
-### 自检
-
-```powershell
-python -m unittest discover -s tests -v
-```
 
 ### 许可证与参考致谢
 
@@ -74,53 +49,28 @@ This project has two parts:
 - **The Skill**: tells Codex or Claude Code how to understand the request, ask for confirmation, and follow the workflow.
 - **`pindou-core`**: the local program that actually calculates the grid, colors, bead counts, quality checks, and exported files.
 
-`pindou-core` is not a tool made by someone else. It is the core code of this project. Both parts are included here, so a downloaded copy can be installed and run directly.
+`pindou-core` is not a tool made by someone else. It is the core code of this project. The released Skill includes its core wheel and prepares a private runtime on first use, so users do not need a global `pindou` command.
 
 ### What is included
 
 - The Codex Skill and Claude Code entry point;
 - the `pindou-core` engine;
 - the rules, board profiles, and palette data required by the engine;
-- example inputs, example specifications, and tests;
+- built-in resources needed to produce patterns;
 - the license and third-party acknowledgements.
 
 Project plans, review records, and internal discussion notes are intentionally excluded from the public repository.
 
 ### Quick start
 
-Open PowerShell in the repository root:
+After installing the `make-pindou-pattern` Skill, upload an image and ask to “make a fuse-bead pattern.” The Skill generates the grid, board splits, and colour bill of materials.
 
-```powershell
-python -m pip install -e packages/pindou-core
-pindou doctor --json
-```
-
-If the check succeeds, run the included example:
-
-```powershell
-pindou run `
-  --spec fixtures/spec-basic.json `
-  --out build/demo-project `
-  --input fixtures/test-4x4.ppm `
-  --mode known-grid `
-  --formats svg,png,bom `
-  --approve-warnings `
-  --json
-```
-
-The results are written to `build/demo-project`, including the pattern, board splits, BOM, and manifest.
+On first use, it automatically prepares a private runtime for the current user without changing global Python or PATH. Python 3.11+ is required, and the first dependency setup may need network access.
 
 ### Use with both hosts
 
-- Codex uses: `skills/make-pindou-pattern/SKILL.md`
-- Claude Code uses: `.claude/skills/make-pindou-pattern/SKILL.md`
+- Install this repository's `make-pindou-pattern` Skill in Codex or Claude Code.
 - Both hosts call the same `pindou-core`, so changing hosts does not change the calculation rules.
-
-### Self-check
-
-```powershell
-python -m unittest discover -s tests -v
-```
 
 ### License and acknowledgements
 

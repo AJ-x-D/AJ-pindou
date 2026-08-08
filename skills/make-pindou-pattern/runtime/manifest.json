@@ -1,0 +1,8 @@
+{
+  "schema_version": 1,
+  "core": {
+    "version": "0.1.1",
+    "wheel": "wheels/pindou_core-0.1.1-py3-none-any.whl",
+    "sha256": "15057b3d995c42eed7430cf57229094264c98da4f4cbd41dfcaf70e25d6e47a7"
+  }
+}
