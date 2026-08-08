@@ -1,0 +1,18 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["schema_version", "grid_id", "project_id", "revision_id", "parent_revision_id", "dimensions", "coordinate_system", "board_layout", "palette_ref", "background_display", "cells", "protected_region_refs", "provenance"],
+  "properties": {
+    "schema_version": {"const": "1.0.0"},
+    "grid_id": {"type": "string"}, "project_id": {"type": "string"}, "revision_id": {"type": "string"}, "parent_revision_id": {"type": ["string", "null"]},
+    "dimensions": {"type": "object", "additionalProperties": false, "required": ["width", "height"], "properties": {"width": {"type": "integer", "minimum": 1, "maximum": 200}, "height": {"type": "integer", "minimum": 1, "maximum": 200}}},
+    "coordinate_system": {"type": "object", "additionalProperties": false, "required": ["origin", "x_axis", "y_axis", "index_base", "storage", "cell_access", "display_index_base"], "properties": {"origin": {"const": "top-left"}, "x_axis": {"const": "right"}, "y_axis": {"const": "down"}, "index_base": {"const": 0}, "storage": {"const": "row-major"}, "cell_access": {"const": "cells[y][x]"}, "display_index_base": {"const": 1}}},
+    "board_layout": {"type": "object", "additionalProperties": false, "required": ["profile_ref", "tiles_x", "tiles_y", "seam_boundaries", "tile_order"], "properties": {"profile_ref": {"type": "object", "additionalProperties": false, "required": ["profile_id", "version", "payload_sha256"], "properties": {"profile_id": {"type": "string"}, "version": {"type": "string"}, "payload_sha256": {"type": "string", "pattern": "^[0-9a-f]{64}$"}}}, "tiles_x": {"type": "integer", "minimum": 1}, "tiles_y": {"type": "integer", "minimum": 1}, "seam_boundaries": {"type": "object", "additionalProperties": false, "required": ["x", "y"], "properties": {"x": {"type": "array", "items": {"type": "integer", "minimum": 1}}, "y": {"type": "array", "items": {"type": "integer", "minimum": 1}}}}, "tile_order": {"const": "row-major"}}},
+    "palette_ref": {"type": "object", "additionalProperties": false, "required": ["brand", "palette_id", "version", "payload_sha256"], "properties": {"brand": {"type": "string"}, "palette_id": {"type": "string"}, "version": {"type": "string"}, "payload_sha256": {"type": "string", "pattern": "^[0-9a-f]{64}$"}}},
+    "background_display": {"type": "object", "additionalProperties": false, "required": ["mode", "srgb_hex"], "properties": {"mode": {"enum": ["transparent", "solid"]}, "srgb_hex": {"type": ["string", "null"], "pattern": "^#[0-9A-Fa-f]{6}$"}}},
+    "cells": {"type": "array", "minItems": 1, "items": {"type": "array", "minItems": 1, "items": {"type": ["string", "null"]}}},
+    "protected_region_refs": {"type": "array", "items": {"type": "string"}, "uniqueItems": true},
+    "provenance": {"type": "object", "additionalProperties": false, "required": ["core_version", "algorithm_id", "input_sha256", "spec_revision_id", "spec_payload_sha256", "source_grid_payload_sha256"], "properties": {"core_version": {"type": "string"}, "algorithm_id": {"type": "string"}, "input_sha256": {"type": "string"}, "spec_revision_id": {"type": "string"}, "spec_payload_sha256": {"type": "string"}, "source_grid_payload_sha256": {"type": "string"}}}
+  }
+}

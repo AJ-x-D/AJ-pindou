@@ -1,0 +1,36 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["schema_version", "brand", "palette_id", "version", "display_color_space", "lab_reference", "source", "colors"],
+  "properties": {
+    "schema_version": {"const": "1.0.0"},
+    "brand": {"type": "string"},
+    "palette_id": {"type": "string"},
+    "version": {"type": "string"},
+    "display_color_space": {"const": "sRGB IEC 61966-2-1"},
+    "lab_reference": {
+      "type": "object", "additionalProperties": false, "required": ["illuminant", "observer", "rgb_profile", "chromatic_adaptation"],
+      "properties": {"illuminant": {"const": "D65"}, "observer": {"const": "2-degree"}, "rgb_profile": {"const": "sRGB"}, "chromatic_adaptation": {"const": "none"}}
+    },
+    "source": {"type": "object", "additionalProperties": false, "required": ["name", "url", "retrieved_at", "license_or_permission"], "properties": {"name": {"type": "string"}, "url": {"type": "string"}, "retrieved_at": {"type": "string"}, "license_or_permission": {"type": "string"}}},
+    "colors": {"type": "array", "minItems": 1, "items": {"$ref": "#/$defs/color"}}
+  },
+  "$defs": {
+    "color": {
+      "type": "object", "additionalProperties": false, "required": ["code", "name_zh", "name_en", "display_rgb", "lab", "lab_source", "measurement", "availability", "pack_size", "deprecated"],
+      "properties": {
+        "code": {"type": "string", "minLength": 1},
+        "name_zh": {"type": "string"},
+        "name_en": {"type": ["string", "null"]},
+        "display_rgb": {"type": "array", "prefixItems": [{"type": "integer", "minimum": 0, "maximum": 255}, {"type": "integer", "minimum": 0, "maximum": 255}, {"type": "integer", "minimum": 0, "maximum": 255}], "items": false, "minItems": 3, "maxItems": 3},
+        "lab": {"type": "array", "prefixItems": [{"type": "number"}, {"type": "number"}, {"type": "number"}], "items": false, "minItems": 3, "maxItems": 3},
+        "lab_source": {"enum": ["derived", "measured"]},
+        "measurement": {"type": ["object", "null"]},
+        "availability": {"enum": ["in_stock", "out_of_stock", "unknown"]},
+        "pack_size": {"type": ["integer", "null"], "minimum": 1},
+        "deprecated": {"type": "boolean"}
+      }
+    }
+  }
+}

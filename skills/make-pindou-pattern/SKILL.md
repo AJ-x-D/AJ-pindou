@@ -18,7 +18,7 @@ description: >-
 pindou doctor --json
 ```
 
-若命令不存在或版本不在兼容范围，明确报告缺失项和安装/升级命令；不要静默安装或修改用户环境。本 Skill 仓库不内嵌核心算法，也不假设仓库内存在 `packages/pindou-core`。
+若命令不存在或版本不在兼容范围，明确报告缺失项和安装/升级命令；不要静默安装或修改用户环境。本仓库已包含 `packages/pindou-core` 核心程序，用户可按 README 执行 `python -m pip install -e packages/pindou-core` 完成安装。
 
 当前兼容范围：`pindou-core >=0.1.0,<1.0.0`。Codex 的 `agents/openai.yaml` 只提供 UI 元数据；Claude Code 的入口位于 `.claude/skills/make-pindou-pattern/SKILL.md`，该入口必须继续读取本 canonical 文件。
 

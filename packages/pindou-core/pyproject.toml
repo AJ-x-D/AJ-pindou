@@ -1,0 +1,25 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "pindou-core"
+version = "0.1.0"
+description = "Deterministic core and CLI for fuse-bead pattern manufacturing"
+readme = "README.md"
+requires-python = ">=3.11"
+license = { text = "MIT" }
+dependencies = [
+  "numpy>=1.24",
+  "Pillow>=10.0",
+  "jsonschema>=4.18",
+]
+
+[project.scripts]
+pindou = "pindou_core.cli.main:main"
+
+[tool.setuptools.packages.find]
+where = ["."]
+
+[tool.setuptools.package-data]
+pindou_core = ["resources/**/*.json"]

@@ -1,0 +1,16 @@
+{
+  "schema_version": "1.0.0",
+  "project_slug": "fixture-dual-board",
+  "input": {"type": "pixel-art", "sampling_mode": "discrete-majority"},
+  "design": {
+    "mode": "pixel-art",
+    "style": null,
+    "background": {"mode": "keep", "display_color_srgb": "#FFFFFF", "source_color_srgb": null, "auto_border": false, "delta_e_tolerance": 5.0},
+    "preserve_features": []
+  },
+  "board": {"profile_id": "square-29", "profile_version": "1.0.0", "tiles_x": 2, "tiles_y": 2, "grid_w": 58, "grid_h": 58},
+  "palette": {"brand": "test", "palette_id": "221-test", "palette_version": "1.0.0", "max_colors": 4, "required_assignments": [], "excluded_codes": [], "preferred_codes": [], "stock_policy": "advisory", "stock": {}},
+  "quantization": {"metric": "ciede2000", "protected_weight": 4.0, "dithering": "off"},
+  "manufacturing": {"connectivity": "warn", "small_regions": "warn", "spare_rate": 0.05},
+  "export": {"default_formats": ["svg", "png", "bom", "pdf"]}
+}

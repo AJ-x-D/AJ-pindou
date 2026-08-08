@@ -1,0 +1,15 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["schema_version", "project_id", "state", "active_spec_revision_id", "spec_revisions", "input", "design", "board", "palette", "quantization", "manufacturing", "active_revision_id", "revisions", "artifacts", "board_profile_payload_sha256"],
+  "properties": {
+    "schema_version": {"const": "1.0.0"}, "project_id": {"type": "string"}, "state": {"enum": ["draft", "spec_locked", "candidates_ready", "candidate_selected", "grid_fitted", "palette_locked", "reviewed", "approved", "exported"]}, "active_spec_revision_id": {"type": "string"},
+    "spec_revisions": {"type": "array", "minItems": 1, "items": {"type": "object", "additionalProperties": false, "required": ["spec_revision_id", "path", "spec_payload_sha256"], "properties": {"spec_revision_id": {"type": "string"}, "path": {"type": "string"}, "spec_payload_sha256": {"type": "string", "pattern": "^[0-9a-f]{64}$"}}}},
+    "input": {"type": "object", "additionalProperties": false, "required": ["type", "path", "sha256"], "properties": {"type": {"enum": ["photo", "text", "pixel-art"]}, "path": {"type": ["string", "null"]}, "sha256": {"type": ["string", "null"], "pattern": "^[0-9a-f]{64}$"}}},
+    "design": {"type": "object"}, "board": {"type": "object"}, "palette": {"type": "object"}, "quantization": {"type": "object"}, "manufacturing": {"type": "object"},
+    "active_revision_id": {"type": ["string", "null"]}, "revisions": {"type": "array", "items": {"type": "object", "additionalProperties": false, "required": ["revision_id", "parent_revision_id", "grid_path", "grid_payload_sha256"], "properties": {"revision_id": {"type": "string"}, "parent_revision_id": {"type": ["string", "null"]}, "grid_path": {"type": "string"}, "grid_payload_sha256": {"type": "string", "pattern": "^[0-9a-f]{64}$"}}}},
+    "artifacts": {"type": "object", "additionalProperties": false, "required": ["source", "candidate_contact_sheet", "active_source_grid", "active_source_grid_meta", "active_protected_regions", "active_grid", "active_quality_report", "event_log", "exports_by_revision"], "properties": {"source": {"type": ["string", "null"]}, "candidate_contact_sheet": {"type": ["string", "null"]}, "active_source_grid": {"type": ["string", "null"]}, "active_source_grid_meta": {"type": ["string", "null"]}, "active_protected_regions": {"type": ["string", "null"]}, "active_grid": {"type": ["string", "null"]}, "active_quality_report": {"type": ["string", "null"]}, "event_log": {"type": "string"}, "exports_by_revision": {"type": "object", "additionalProperties": {"type": "string"}}}},
+    "board_profile_payload_sha256": {"type": "string", "pattern": "^[0-9a-f]{64}$"}
+  }
+}

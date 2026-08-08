@@ -1,0 +1,18 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["schema_version", "profile_id", "version", "shape", "peg_columns", "peg_rows", "bead_diameter_mm", "pitch_x_mm", "pitch_y_mm", "source"],
+  "properties": {
+    "schema_version": {"const": "1.0.0"},
+    "profile_id": {"type": "string"},
+    "version": {"type": "string"},
+    "shape": {"const": "rectangular"},
+    "peg_columns": {"type": "integer", "minimum": 1, "maximum": 200},
+    "peg_rows": {"type": "integer", "minimum": 1, "maximum": 200},
+    "bead_diameter_mm": {"type": "number", "exclusiveMinimum": 0},
+    "pitch_x_mm": {"type": "number", "exclusiveMinimum": 0},
+    "pitch_y_mm": {"type": "number", "exclusiveMinimum": 0},
+    "source": {"type": "object", "additionalProperties": false, "required": ["url", "retrieved_at", "notes"], "properties": {"url": {"type": "string"}, "retrieved_at": {"type": "string"}, "notes": {"type": "string"}}}
+  }
+}

@@ -1,0 +1,19 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://aj-pindou.local/schemas/spec.schema.json",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["schema_version", "project_slug", "input", "design", "board", "palette", "quantization", "manufacturing", "export"],
+  "properties": {
+    "schema_version": {"const": "1.0.0"},
+    "project_slug": {"type": "string", "pattern": "^[a-z0-9][a-z0-9_-]{0,63}$"},
+    "input": {"type": "object", "additionalProperties": false, "required": ["type"], "properties": {"type": {"enum": ["photo", "text", "pixel-art"]}, "sampling_mode": {"enum": ["continuous-dominant", "discrete-majority"]}}},
+    "design": {"type": "object", "additionalProperties": false, "required": ["mode", "background", "preserve_features"], "properties": {"mode": {"enum": ["original", "stylized", "pixel-art"]}, "style": {"type": ["string", "null"]}, "background": {"type": "object", "additionalProperties": false, "required": ["mode", "display_color_srgb", "source_color_srgb", "auto_border", "delta_e_tolerance"], "properties": {"mode": {"enum": ["keep", "solid", "empty"]}, "display_color_srgb": {"type": "string", "pattern": "^#[0-9A-Fa-f]{6}$"}, "source_color_srgb": {"type": ["string", "null"], "pattern": "^#[0-9A-Fa-f]{6}$"}, "auto_border": {"type": "boolean"}, "delta_e_tolerance": {"type": "number", "minimum": 0, "maximum": 100}}}, "preserve_features": {"type": "array", "items": {"type": "string"}}}},
+    "board": {"type": "object", "additionalProperties": false, "required": ["profile_id", "profile_version", "tiles_x", "tiles_y", "grid_w", "grid_h"], "properties": {"profile_id": {"type": "string"}, "profile_version": {"type": "string"}, "tiles_x": {"type": "integer", "minimum": 1, "maximum": 32}, "tiles_y": {"type": "integer", "minimum": 1, "maximum": 32}, "grid_w": {"type": "integer", "minimum": 1, "maximum": 200}, "grid_h": {"type": "integer", "minimum": 1, "maximum": 200}}},
+    "palette": {"type": "object", "additionalProperties": false, "required": ["brand", "palette_id", "palette_version", "max_colors", "required_assignments", "excluded_codes", "preferred_codes", "stock_policy", "stock"], "properties": {"brand": {"type": "string"}, "palette_id": {"type": "string"}, "palette_version": {"type": "string"}, "max_colors": {"type": ["integer", "null"], "minimum": 1, "maximum": 221}, "required_assignments": {"type": "array", "items": {"$ref": "#/$defs/requiredAssignment"}}, "excluded_codes": {"type": "array", "items": {"type": "string"}, "uniqueItems": true}, "preferred_codes": {"type": "array", "items": {"type": "string"}, "uniqueItems": true}, "stock_policy": {"enum": ["advisory", "hard"]}, "stock": {"type": "object", "additionalProperties": {"type": "integer", "minimum": 0}}}},
+    "quantization": {"type": "object", "additionalProperties": false, "required": ["metric", "protected_weight", "dithering"], "properties": {"metric": {"const": "ciede2000"}, "protected_weight": {"type": "number", "exclusiveMinimum": 0}, "dithering": {"const": "off"}}},
+    "manufacturing": {"type": "object", "additionalProperties": false, "required": ["connectivity", "small_regions", "spare_rate"], "properties": {"connectivity": {"enum": ["off", "warn"]}, "small_regions": {"enum": ["off", "warn"]}, "spare_rate": {"type": "number", "minimum": 0, "maximum": 1}}},
+    "export": {"type": "object", "additionalProperties": false, "required": ["default_formats"], "properties": {"default_formats": {"type": "array", "items": {"enum": ["svg", "png", "bom", "pdf"]}, "uniqueItems": true}}}
+  },
+  "$defs": {"requiredAssignment": {"type": "object", "additionalProperties": false, "required": ["assignment_id", "region_id", "code", "min_cells", "max_cells"], "properties": {"assignment_id": {"type": "string"}, "region_id": {"type": "string"}, "code": {"type": "string"}, "min_cells": {"type": "integer", "minimum": 0}, "max_cells": {"type": ["integer", "null"], "minimum": 0}}}}
+}

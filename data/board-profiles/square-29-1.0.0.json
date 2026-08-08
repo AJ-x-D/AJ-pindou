@@ -1,0 +1,16 @@
+{
+  "schema_version": "1.0.0",
+  "profile_id": "square-29",
+  "version": "1.0.0",
+  "shape": "rectangular",
+  "peg_columns": 29,
+  "peg_rows": 29,
+  "bead_diameter_mm": 5.0,
+  "pitch_x_mm": 5.0,
+  "pitch_y_mm": 5.0,
+  "source": {
+    "url": "local-test-profile",
+    "retrieved_at": "2026-08-08",
+    "notes": "P0 rectangular test profile; verify physical brand compatibility before manufacturing."
+  }
+}

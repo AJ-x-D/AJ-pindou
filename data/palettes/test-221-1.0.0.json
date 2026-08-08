@@ -1,0 +1,29 @@
+{
+  "schema_version": "1.0.0",
+  "brand": "test",
+  "palette_id": "221-test",
+  "version": "1.0.0",
+  "display_color_space": "sRGB IEC 61966-2-1",
+  "lab_reference": {
+    "illuminant": "D65",
+    "observer": "2-degree",
+    "rgb_profile": "sRGB",
+    "chromatic_adaptation": "none"
+  },
+  "source": {
+    "name": "AJ-pindou synthetic P0 fixture",
+    "url": "local-fixture",
+    "retrieved_at": "2026-08-08",
+    "license_or_permission": "Synthetic test data; not an official MARD or other brand palette."
+  },
+  "colors": [
+    {"code": "K00", "name_zh": "黑", "name_en": "black", "display_rgb": [0, 0, 0], "lab": [0.0, 0.0, 0.0], "lab_source": "derived", "measurement": null, "availability": "in_stock", "pack_size": 100, "deprecated": false},
+    {"code": "W00", "name_zh": "白", "name_en": "white", "display_rgb": [255, 255, 255], "lab": [100.0, 0.0, 0.0], "lab_source": "derived", "measurement": null, "availability": "in_stock", "pack_size": 100, "deprecated": false},
+    {"code": "R00", "name_zh": "红", "name_en": "red", "display_rgb": [220, 30, 30], "lab": [46.6, 70.3, 52.2], "lab_source": "derived", "measurement": null, "availability": "in_stock", "pack_size": 100, "deprecated": false},
+    {"code": "G00", "name_zh": "绿", "name_en": "green", "display_rgb": [30, 180, 70], "lab": [64.0, -61.0, 48.0], "lab_source": "derived", "measurement": null, "availability": "in_stock", "pack_size": 100, "deprecated": false},
+    {"code": "B00", "name_zh": "蓝", "name_en": "blue", "display_rgb": [35, 85, 220], "lab": [40.0, 56.0, -85.0], "lab_source": "derived", "measurement": null, "availability": "in_stock", "pack_size": 100, "deprecated": false},
+    {"code": "Y00", "name_zh": "黄", "name_en": "yellow", "display_rgb": [245, 220, 40], "lab": [86.0, -8.0, 78.0], "lab_source": "derived", "measurement": null, "availability": "in_stock", "pack_size": 100, "deprecated": false},
+    {"code": "P00", "name_zh": "粉", "name_en": "pink", "display_rgb": [240, 110, 160], "lab": [66.0, 52.0, -2.0], "lab_source": "derived", "measurement": null, "availability": "in_stock", "pack_size": 100, "deprecated": false},
+    {"code": "C00", "name_zh": "青", "name_en": "cyan", "display_rgb": [30, 190, 200], "lab": [70.0, -35.0, -22.0], "lab_source": "derived", "measurement": null, "availability": "in_stock", "pack_size": 100, "deprecated": false}
+  ]
+}

@@ -1,0 +1,12 @@
+{
+  "schema_version": "1.0.0",
+  "grid_revision_id": null,
+  "regions": [
+    {
+      "region_id": "top-left",
+      "label": "fixture protected area",
+      "geometry": {"type": "rect", "x0": 0, "y0": 0, "x1": 5, "y1": 5},
+      "rules": {"weight": 4.0, "allow_cleanup": false, "preserve_palette_codes": []}
+    }
+  ]
+}

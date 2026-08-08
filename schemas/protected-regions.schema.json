@@ -1,0 +1,15 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["schema_version", "grid_revision_id", "regions"],
+  "properties": {
+    "schema_version": {"const": "1.0.0"},
+    "grid_revision_id": {"type": ["string", "null"]},
+    "source_grid_payload_sha256": {"type": ["string", "null"], "pattern": "^[0-9a-f]{64}$"},
+    "regions": {"type": "array", "items": {"$ref": "#/$defs/region"}}
+  },
+  "$defs": {
+    "region": {"type": "object", "additionalProperties": false, "required": ["region_id", "label", "geometry", "rules"], "properties": {"region_id": {"type": "string"}, "label": {"type": "string"}, "geometry": {"type": "object", "additionalProperties": false, "required": ["type", "x0", "y0", "x1", "y1"], "properties": {"type": {"const": "rect"}, "x0": {"type": "integer", "minimum": 0}, "y0": {"type": "integer", "minimum": 0}, "x1": {"type": "integer", "minimum": 0}, "y1": {"type": "integer", "minimum": 0}}}, "rules": {"type": "object", "additionalProperties": false, "required": ["weight", "allow_cleanup", "preserve_palette_codes"], "properties": {"weight": {"type": "number", "exclusiveMinimum": 0}, "allow_cleanup": {"type": "boolean"}, "preserve_palette_codes": {"type": "array", "items": {"type": "string"}, "uniqueItems": true}}}}}
+  }
+}

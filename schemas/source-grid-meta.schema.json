@@ -1,0 +1,17 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["schema_version", "dimensions", "coordinate_system", "sampling_mode", "sampling_parameters", "input_sha256", "spec_revision_id", "spec_payload_sha256", "source_grid_payload_sha256"],
+  "properties": {
+    "schema_version": {"const": "1.0.0"},
+    "dimensions": {"type": "object", "additionalProperties": false, "required": ["width", "height"], "properties": {"width": {"type": "integer", "minimum": 1}, "height": {"type": "integer", "minimum": 1}}},
+    "coordinate_system": {"type": "object", "additionalProperties": false, "required": ["origin", "x_axis", "y_axis", "index_base", "storage", "cell_access"], "properties": {"origin": {"const": "top-left"}, "x_axis": {"const": "right"}, "y_axis": {"const": "down"}, "index_base": {"const": 0}, "storage": {"const": "row-major"}, "cell_access": {"const": "cells[y][x]"}}},
+    "sampling_mode": {"enum": ["continuous-dominant", "discrete-majority"]},
+    "sampling_parameters": {"type": "object"},
+    "input_sha256": {"type": "string", "pattern": "^[0-9a-f]{64}$"},
+    "spec_revision_id": {"type": "string"},
+    "spec_payload_sha256": {"type": "string", "pattern": "^[0-9a-f]{64}$"},
+    "source_grid_payload_sha256": {"type": "string", "pattern": "^[0-9a-f]{64}$"}
+  }
+}

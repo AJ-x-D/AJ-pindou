@@ -1,0 +1,12 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["schema_version", "project_id", "revision_id", "grid_payload_sha256", "summary", "invariants", "checks"],
+  "properties": {
+    "schema_version": {"const": "1.0.0"}, "project_id": {"type": "string"}, "revision_id": {"type": "string"}, "grid_payload_sha256": {"type": "string", "pattern": "^[0-9a-f]{64}$"},
+    "summary": {"type": "object", "additionalProperties": false, "required": ["status", "error_count", "warning_count", "info_count"], "properties": {"status": {"enum": ["pass", "warning", "error"]}, "error_count": {"type": "integer", "minimum": 0}, "warning_count": {"type": "integer", "minimum": 0}, "info_count": {"type": "integer", "minimum": 0}}},
+    "invariants": {"type": "object", "additionalProperties": {"type": "boolean"}},
+    "checks": {"type": "array", "items": {"type": "object", "additionalProperties": false, "required": ["check_id", "severity", "category", "message", "cells", "metrics", "suggestion", "auto_fix_available"], "properties": {"check_id": {"type": "string"}, "severity": {"enum": ["error", "warning", "info"]}, "category": {"type": "string"}, "message": {"type": "string"}, "cells": {"type": "array"}, "metrics": {"type": "object"}, "suggestion": {"type": ["string", "null"]}, "auto_fix_available": {"const": false}}}}
+  }
+}
