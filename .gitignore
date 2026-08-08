@@ -1,0 +1,19 @@
+__pycache__/
+*.py[cod]
+.pytest_cache/
+build/
+dist/
+*.egg-info/
+
+# The public repository is the Skill distribution only.
+packages/
+schemas/
+data/
+fixtures/
+tests/
+review_*.md
+AJ-pindou_细化方案.md
+细化方案_v2.md
+细化方案_定稿.md
+CLAUDE.md
+THIRD_PARTY_NOTICES.md

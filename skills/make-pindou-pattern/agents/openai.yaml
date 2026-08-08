@@ -1,0 +1,4 @@
+interface:
+  display_name: "Make pindou pattern"
+  short_description: "Create deterministic fuse-bead patterns"
+  default_prompt: "Create a manufacturing-safe fuse-bead pattern using the shared pindou-core CLI and preserve the project quality gates."
