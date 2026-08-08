@@ -105,10 +105,11 @@ def _doctor() -> dict[str, Any]:
     if not all(dependencies.values()):
         warnings.append("核心依赖不完整")
     root = repository_root()
+    configured_skill_root = Path(os.environ["PINDOU_SKILL_ROOT"]) if os.environ.get("PINDOU_SKILL_ROOT") else None
+    skill_root = configured_skill_root if configured_skill_root and (configured_skill_root / "SKILL.md").is_file() else root / "skills/make-pindou-pattern"
     skill_paths = {
-        "canonical_skill": root / "skills/make-pindou-pattern/SKILL.md",
-        "codex_metadata": root / "skills/make-pindou-pattern/agents/openai.yaml",
-        "claude_code_entrypoint": root / ".claude/skills/make-pindou-pattern/SKILL.md",
+        "canonical_skill": skill_root / "SKILL.md",
+        "codex_metadata": skill_root / "agents/openai.yaml",
     }
     skill_checks = {name: path.exists() for name, path in skill_paths.items()}
     if not all(skill_checks.values()):

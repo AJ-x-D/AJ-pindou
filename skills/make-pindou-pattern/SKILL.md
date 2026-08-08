@@ -12,13 +12,13 @@ description: >-
 
 ## 启动与依赖
 
-先执行：
+先定位包含本 `SKILL.md` 的 `<skill-root>`，再执行 Skill 内置启动器：
 
 ```powershell
-pindou doctor --json
+python <skill-root>/scripts/run_pindou.py doctor --json
 ```
 
-若命令不存在或版本不在兼容范围，明确报告缺失项和安装/升级命令；不要静默安装或修改用户环境。本仓库已包含 `packages/pindou-core` 核心程序，用户可按 README 执行 `python -m pip install -e packages/pindou-core` 完成安装。
+启动器会在**首次调用时**把随 Skill 分发的核心 wheel 安装到当前用户缓存目录下的私有虚拟环境；不改全局 Python、PATH 或 Skill 目录，用户无需手动安装 `pindou` 命令。首次引导需要 Python 3.11+，且依赖 wheel 不在本机缓存时需要网络。若启动器报告校验、Python 或网络错误，明确报告实际缺失项；不得回退为全局 `pip install`。
 
 当前兼容范围：`pindou-core >=0.1.0,<1.0.0`。Codex 的 `agents/openai.yaml` 只提供 UI 元数据；Claude Code 的入口位于 `.claude/skills/make-pindou-pattern/SKILL.md`，该入口必须继续读取本 canonical 文件。
 
@@ -36,12 +36,12 @@ P0 只承诺矩形正交豆板、`exact-board` 和 `known-grid`。P0 不做 Fast
 ## 确定性项目链路
 
 ```powershell
-pindou project init --spec spec.json --out projects/<project-id>
-pindou grid fit --project projects/<project-id> --input source.png --mode exact-board
-pindou regions attach --project projects/<project-id> --file protected-regions.json
-pindou palette quantize --project projects/<project-id>
-pindou analyze --project projects/<project-id>
-pindou export --project projects/<project-id> --formats svg,png,bom --approve-warnings
+python <skill-root>/scripts/run_pindou.py project init --spec spec.json --out projects/<project-id>
+python <skill-root>/scripts/run_pindou.py grid fit --project projects/<project-id> --input source.png --mode exact-board
+python <skill-root>/scripts/run_pindou.py regions attach --project projects/<project-id> --file protected-regions.json
+python <skill-root>/scripts/run_pindou.py palette quantize --project projects/<project-id>
+python <skill-root>/scripts/run_pindou.py analyze --project projects/<project-id>
+python <skill-root>/scripts/run_pindou.py export --project projects/<project-id> --formats svg,png,bom --approve-warnings
 ```
 
 每一步都要检查 JSON envelope 的 `status`、`artifacts` 和 `warnings`。`--json` 时 stdout 只能有一个 JSON envelope；人类日志在 stderr。失败时根据退出码处理：2 参数/schema、3 依赖/数据、4 输入不可读、5 约束冲突、6 质量门禁、7 导出失败、8 内部错误。
