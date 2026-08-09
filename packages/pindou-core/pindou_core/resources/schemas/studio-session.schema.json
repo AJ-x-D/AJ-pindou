@@ -1,0 +1,32 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://aj-pindou.local/schemas/studio-session.schema.json",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["schema_version", "session_id", "project_id", "base_revision_id", "base_grid_path", "base_grid_payload_sha256", "dimensions", "allowed_palette_codes", "cells", "locked_cells", "history", "cursor", "status", "created_at", "updated_at", "committed_revision_id"],
+  "properties": {
+    "schema_version": {"const": "1.0.0"},
+    "session_id": {"type": "string", "pattern": "^studio-[0-9]{4,}$"},
+    "project_id": {"type": "string", "minLength": 1},
+    "base_revision_id": {"type": "string", "minLength": 1},
+    "base_grid_path": {"type": "string", "pattern": "^revisions/[^/]+/grid\\.json$"},
+    "base_grid_payload_sha256": {"type": "string", "pattern": "^[0-9a-f]{64}$"},
+    "dimensions": {"$ref": "#/$defs/dimensions"},
+    "allowed_palette_codes": {"type": "array", "minItems": 1, "uniqueItems": true, "items": {"type": "string", "minLength": 1}},
+    "cells": {"type": "array", "minItems": 1, "items": {"type": "array", "minItems": 1, "items": {"type": ["string", "null"]}}},
+    "locked_cells": {"type": "array", "uniqueItems": true, "items": {"$ref": "#/$defs/point"}},
+    "history": {"type": "array", "items": {"$ref": "#/$defs/operation"}},
+    "cursor": {"type": "integer", "minimum": 0},
+    "status": {"enum": ["open", "committed"]},
+    "created_at": {"type": "string", "format": "date-time"},
+    "updated_at": {"type": "string", "format": "date-time"},
+    "committed_revision_id": {"type": ["string", "null"]}
+  },
+  "$defs": {
+    "dimensions": {"type": "object", "additionalProperties": false, "required": ["width", "height"], "properties": {"width": {"type": "integer", "minimum": 1, "maximum": 200}, "height": {"type": "integer", "minimum": 1, "maximum": 200}}},
+    "point": {"type": "object", "additionalProperties": false, "required": ["x", "y"], "properties": {"x": {"type": "integer", "minimum": 0}, "y": {"type": "integer", "minimum": 0}}},
+    "cellChange": {"type": "object", "additionalProperties": false, "required": ["x", "y", "before", "after"], "properties": {"x": {"type": "integer", "minimum": 0}, "y": {"type": "integer", "minimum": 0}, "before": {"type": ["string", "null"]}, "after": {"type": ["string", "null"]}}},
+    "lockChange": {"type": "object", "additionalProperties": false, "required": ["x", "y", "before", "after"], "properties": {"x": {"type": "integer", "minimum": 0}, "y": {"type": "integer", "minimum": 0}, "before": {"type": "boolean"}, "after": {"type": "boolean"}}},
+    "operation": {"type": "object", "additionalProperties": false, "required": ["op_id", "kind", "actor", "at", "label", "cell_changes", "lock_changes"], "properties": {"op_id": {"type": "string", "pattern": "^op-[0-9]{4,}$"}, "kind": {"enum": ["draw", "erase", "replace", "lock", "unlock"]}, "actor": {"type": ["string", "null"]}, "at": {"type": "string", "format": "date-time"}, "label": {"type": ["string", "null"]}, "cell_changes": {"type": "array", "items": {"$ref": "#/$defs/cellChange"}}, "lock_changes": {"type": "array", "items": {"$ref": "#/$defs/lockChange"}}}}
+  }
+}

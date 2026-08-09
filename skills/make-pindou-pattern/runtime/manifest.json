@@ -1,8 +1,15 @@
 {
-  "schema_version": 1,
+  "schema_version": 2,
   "core": {
-    "version": "0.1.1",
-    "wheel": "wheels/pindou_core-0.1.1-py3-none-any.whl",
-    "sha256": "15057b3d995c42eed7430cf57229094264c98da4f4cbd41dfcaf70e25d6e47a7"
+    "distribution": "pindou-core",
+    "version": "0.3.0",
+    "wheel": "wheels/pindou_core-0.3.0-py3-none-any.whl",
+    "sha256": "f2561443959390639a5a9552e501c30e4d260600dc2c2e76cf4e74a92e0982c7"
+  },
+  "ai": {
+    "distribution": "pindou-ai",
+    "version": "0.1.3",
+    "wheel": "wheels/pindou_ai-0.1.3-py3-none-any.whl",
+    "sha256": "57252192f7584df563fab3be185b028af9d678d662f98a57af71f41a56fd81d6"
   }
 }

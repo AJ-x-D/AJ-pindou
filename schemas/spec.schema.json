@@ -22,7 +22,22 @@
       "required": ["mode", "background", "preserve_features"],
       "properties": {
         "mode": {"enum": ["original", "stylized", "pixel-art"]},
-        "style": {"type": ["string", "null"]},
+        "style": {
+          "oneOf": [
+            {"type": "null"},
+            {"type": "string"},
+            {
+              "type": "object",
+              "additionalProperties": false,
+              "required": ["style_id", "version", "params"],
+              "properties": {
+                "style_id": {"type": "string", "pattern": "^[a-z0-9][a-z0-9-]{0,63}$"},
+                "version": {"type": "string", "pattern": "^[0-9]+\\.[0-9]+\\.[0-9]+$"},
+                "params": {"type": "object"}
+              }
+            }
+          ]
+        },
         "background": {
           "type": "object",
           "additionalProperties": false,

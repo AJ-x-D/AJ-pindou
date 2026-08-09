@@ -1,0 +1,17 @@
+{
+  "schema_version": "1.0.0",
+  "style_id": "pet-mascot",
+  "version": "1.0.0",
+  "display_name": {"zh": "宠物萌系吉祥物", "en": "Pet Mascot"},
+  "subjects": ["pet", "object"],
+  "grid": {"minimum": 29, "recommended": [29, 58], "notes": "纯头像和清楚花纹可用 29 格；全身、尾巴或复杂斑纹建议 58 格。"},
+  "composition": {"crop": "subject", "subject_fill_percent": 82, "head_to_body_ratio": 0.7, "safe_margin_cells": 2},
+  "visual": {"outline": "medium", "shading_steps": 3, "color_budget": 16, "background_detail": "none", "dithering_default": "off"},
+  "preserve_features": ["ear-shape", "tail-shape", "coat-markings", "eye-color", "collar-or-accessory"],
+  "prompt": {
+    "positive": "Create a rounded mascot-like version of the subject while preserving ear shape, tail shape, coat markings, eye color and collar or signature accessories; use a clear silhouette, large connected color regions and no background clutter.",
+    "negative": ["human face", "changed species", "missing markings", "missing tail", "thin whisker noise", "photorealistic fur", "busy background", "dithered noise"]
+  },
+  "provider_capabilities": ["image-reference", "mask"],
+  "provenance": {"source": "AJ-pindou research synthesis 2026-08-09", "license": "MIT", "status": "calibration-pending", "notes": "Pet and human identity pipelines must remain separate."}
+}

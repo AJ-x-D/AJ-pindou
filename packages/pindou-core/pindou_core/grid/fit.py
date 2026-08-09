@@ -11,6 +11,7 @@ import numpy as np
 from PIL import Image, ImageCms, ImageOps
 
 from pindou_core.canonical import (
+    file_sha256,
     read_json,
     write_json_atomic,
 )
@@ -22,6 +23,7 @@ from pindou_core.project.operations import (
     load_project,
     update_project,
 )
+from pindou_core.project.state import transition_project
 from pindou_core.quantize.color import ciede2000, srgb_to_lab
 from pindou_core.validation import validate
 
@@ -195,6 +197,16 @@ def _write_npz_atomic(path: Path, arrays: dict[str, np.ndarray]) -> None:
 def fit_grid(project_path: str, input_path: str, mode: str, *, accept_background_warning: bool = False) -> dict[str, Any]:
     root, project = load_project(project_path)
     spec = load_active_spec(root, project)
+    if project["state"] == "candidates_ready":
+        raise ConstraintError("候选尚未选择；请先执行 candidate select")
+    from pindou_core.candidates.service import selected_candidate
+
+    selected = selected_candidate(root, project)
+    input_digest_before_copy = file_sha256(input_path)
+    if selected is not None and input_digest_before_copy != selected["sha256"]:
+        raise ConstraintError("grid fit 输入与用户选择的 candidate hash 不一致")
+    if selected is None and spec["design"]["mode"] == "stylized":
+        raise ConstraintError("stylized 模式必须先登记并选择候选")
     source_relative, input_digest = copy_input_into_project(root, input_path)
     image_path = root / source_relative
     try:
@@ -255,12 +267,31 @@ def fit_grid(project_path: str, input_path: str, mode: str, *, accept_background
     _write_npz_atomic(npz_path, arrays)
     write_json_atomic(str(meta_path), meta, overwrite=False)
     project["input"] = {"type": spec["input"]["type"], "path": source_relative, "sha256": input_digest}
+    project["artifacts"]["source"] = source_relative
     project["artifacts"]["active_source_grid"] = npz_path.relative_to(root).as_posix()
     project["artifacts"]["active_source_grid_meta"] = meta_path.relative_to(root).as_posix()
-    project["state"] = "grid_fitted"
+    from pindou_core.candidates.features import materialize_confirmed_feature_regions
+
+    protected_regions = materialize_confirmed_feature_regions(
+        root,
+        project,
+        source_grid_payload_sha256=payload_hash,
+        width=int(board["grid_w"]),
+        height=int(board["grid_h"]),
+    )
+    project["active_approval"] = None
+    transition = transition_project(
+        project,
+        "grid_fitted",
+        allowed_from={"spec_locked", "candidate_selected", "features_confirmed", "grid_fitted", "palette_locked", "reviewed", "approved", "exported"},
+        reason="selected_candidate_grid_fit" if selected is not None else "deterministic_path_candidate_stage_skipped",
+    )
     update_project(root, project)
-    append_event(root, {"event": "grid_fitted", "mode": mode, "source_grid": meta_path.relative_to(root).as_posix(), "source_grid_payload_sha256": payload_hash})
-    return {"status": "success", "command": "grid fit", "artifacts": {"source_grid": npz_path.relative_to(root).as_posix(), "meta": meta_path.relative_to(root).as_posix()}, "warnings": background_warnings}
+    append_event(root, {"event": "grid_fitted", "mode": mode, "source_grid": meta_path.relative_to(root).as_posix(), "source_grid_payload_sha256": payload_hash, "candidate_stage": "selected" if selected is not None else "skipped", "candidate_id": selected["candidate_id"] if selected is not None else None, **transition})
+    artifacts = {"source_grid": npz_path.relative_to(root).as_posix(), "meta": meta_path.relative_to(root).as_posix()}
+    if protected_regions is not None:
+        artifacts["feature_protected_regions"] = protected_regions
+    return {"status": "success", "command": "grid fit", "artifacts": artifacts, "warnings": background_warnings}
 
 
 def load_source_grid(root: Path, project: dict[str, Any]) -> tuple[dict[str, np.ndarray], dict[str, Any]]:

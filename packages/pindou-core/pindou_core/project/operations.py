@@ -1,8 +1,10 @@
 from __future__ import annotations
 
 import copy
+import os
 import re
 import shutil
+from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any
 
@@ -13,7 +15,8 @@ from pindou_core.canonical import (
     read_json,
     write_json_atomic,
 )
-from pindou_core.errors import ConstraintError, InputError
+from pindou_core.errors import ConstraintError, InputError, QualityGateError
+from pindou_core.project.state import transition_project
 from pindou_core.validation import validate
 
 
@@ -136,11 +139,16 @@ def init_project(spec_path: str, output_path: str) -> dict[str, Any]:
         "active_spec_revision_id": "spec-0001",
         "spec_revisions": [{"spec_revision_id": "spec-0001", "path": "specs/spec-0001.json", "spec_payload_sha256": canonical_sha256(spec)}],
         **_project_view(spec),
+        "active_candidate_set_id": None,
+        "selected_candidate_id": None,
+        "candidate_sets": [],
         "active_revision_id": None,
         "revisions": [],
+        "active_approval": None,
         "artifacts": {
             "source": None,
             "candidate_contact_sheet": None,
+            "active_feature_map": None,
             "active_source_grid": None,
             "active_source_grid_meta": None,
             "active_protected_regions": None,
@@ -161,7 +169,7 @@ def init_project(spec_path: str, output_path: str) -> dict[str, Any]:
 
 
 def load_project(project_path: str) -> tuple[Path, dict[str, Any]]:
-    root = Path(project_path)
+    root = Path(project_path).resolve()
     path = root / "project.json"
     if not path.exists():
         raise InputError(f"project.json 不可读: {path}")
@@ -210,7 +218,71 @@ def copy_input_into_project(root: Path, input_path: str) -> tuple[str, str]:
     if existing is not None:
         return existing.relative_to(root).as_posix(), digest
     suffix = source.suffix.lower() or ".bin"
-    number = _next_number(root / "inputs", "source-", suffix)
-    target = root / (f"inputs/source{suffix}" if number == 1 else f"inputs/source-{number}{suffix}")
+    primary = root / f"inputs/source{suffix}"
+    if not primary.exists():
+        target = primary
+    else:
+        number = _next_number(root / "inputs", "source-", suffix)
+        target = root / f"inputs/source-{number:04d}{suffix}"
     shutil.copy2(source, target)
     return target.relative_to(root).as_posix(), digest
+
+
+def approve_project(project_path: str, *, approve_warnings: bool = False, approved_by: str | None = None) -> dict[str, Any]:
+    root, project = load_project(project_path)
+    revision_id = project.get("active_revision_id")
+    report_relative = project.get("artifacts", {}).get("active_quality_report")
+    if not revision_id or not report_relative:
+        raise ConstraintError("项目尚未完成活动 revision 的质量审查")
+    revision = next((item for item in project["revisions"] if item["revision_id"] == revision_id), None)
+    if revision is None:
+        raise ConstraintError("活动 revision 不存在")
+    report_path = root / report_relative
+    if not report_path.exists():
+        raise InputError(f"quality report 不可读: {report_path}")
+    report = read_json(str(report_path))
+    validate(report, "quality-report.schema.json", subject="quality report")
+    if report["revision_id"] != revision_id or report["grid_payload_sha256"] != revision["grid_payload_sha256"]:
+        raise ConstraintError("quality report 与活动 revision 不匹配")
+    summary = report["summary"]
+    if summary["error_count"] > 0:
+        raise QualityGateError(f"质量报告存在 {summary['error_count']} 个 error，不能批准")
+    if summary["warning_count"] > 0 and not approve_warnings:
+        raise QualityGateError("质量报告存在 warning；批准时必须显式使用 --approve-warnings")
+    actor = approved_by or os.environ.get("PINDOU_APPROVED_BY") or os.environ.get("USERNAME") or os.environ.get("USER") or "pindou-cli"
+    approved_at = os.environ.get("PINDOU_APPROVED_AT") or datetime.now(timezone.utc).isoformat().replace("+00:00", "Z")
+    transition = transition_project(
+        project,
+        "approved",
+        allowed_from={"reviewed", "approved"},
+        reason="quality_report_explicitly_approved",
+    )
+    project["active_approval"] = {
+        "revision_id": revision_id,
+        "grid_payload_sha256": revision["grid_payload_sha256"],
+        "approved_by": actor,
+        "approved_at": approved_at,
+        "warnings_approved": bool(approve_warnings),
+    }
+    update_project(root, project)
+    append_event(
+        root,
+        {
+            "event": "approved",
+            "revision_id": revision_id,
+            "grid_payload_sha256": revision["grid_payload_sha256"],
+            "approved_by": actor,
+            "approved_at": approved_at,
+            "warnings_approved": bool(approve_warnings),
+            **transition,
+        },
+    )
+    return {
+        "status": "success",
+        "command": "project approve",
+        "artifacts": {"quality_report": report_relative},
+        "warnings": ["已显式批准质量 warning"] if summary["warning_count"] else [],
+        "revision_id": revision_id,
+        "approved_by": actor,
+        "approved_at": approved_at,
+    }

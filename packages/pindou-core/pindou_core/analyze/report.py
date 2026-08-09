@@ -14,11 +14,18 @@ from pindou_core.project.operations import (
     update_project,
 )
 from pindou_core.project.regions import load_regions, region_masks
+from pindou_core.project.state import transition_project
 from pindou_core.quantize.engine import load_grid
 from pindou_core.validation import validate
 
 
-def _component_checks(cells: list[list[str | None]], protected: np.ndarray) -> list[dict[str, Any]]:
+def _component_checks(
+    cells: list[list[str | None]],
+    protected: np.ndarray,
+    *,
+    warn_isolated: bool,
+    warn_small: bool,
+) -> list[dict[str, Any]]:
     height, width = len(cells), len(cells[0])
     visited = np.zeros((height, width), dtype=bool)
     checks: list[dict[str, Any]] = []
@@ -37,10 +44,10 @@ def _component_checks(cells: list[list[str | None]], protected: np.ndarray) -> l
                     if 0 <= ny < height and 0 <= nx < width and not visited[ny, nx] and cells[ny][nx] == code:
                         visited[ny, nx] = True
                         queue.append((ny, nx))
-            if len(component) == 1:
+            if len(component) == 1 and warn_isolated:
                 cy, cx = component[0]
                 checks.append({"check_id": "isolated-bead", "severity": "warning", "category": "manufacturability", "message": f"发现 1 个孤立豆: {code}", "cells": [{"x": cx, "y": cy}], "metrics": {"component_size": 1, "protected": bool(protected[cy, cx])}, "suggestion": "检查是否为必要高光；P0 不自动删除", "auto_fix_available": False})
-            elif len(component) < 3:
+            elif len(component) < 3 and warn_small:
                 checks.append({"check_id": "small-component", "severity": "warning", "category": "manufacturability", "message": f"发现小连通区域: {code} / {len(component)} 格", "cells": [{"x": cx, "y": cy} for cy, cx in component], "metrics": {"component_size": len(component)}, "suggestion": "检查是否为必要细节", "auto_fix_available": False})
     return checks
 
@@ -84,8 +91,15 @@ def analyze_project(project_path: str, revision_id: str | None = None) -> dict[s
     protected = np.zeros((height, width), dtype=bool)
     for mask in region_masks(regions_payload, width, height).values():
         protected |= mask
-    if dimensions_valid:
-        checks.extend(_component_checks(cells, protected))
+    if dimensions_valid and (spec["manufacturing"]["connectivity"] == "warn" or spec["manufacturing"]["small_regions"] == "warn"):
+        checks.extend(
+            _component_checks(
+                cells,
+                protected,
+                warn_isolated=spec["manufacturing"]["connectivity"] == "warn",
+                warn_small=spec["manufacturing"]["small_regions"] == "warn",
+            )
+        )
     for boundary, axis in ((seam_x, "x"), (seam_y, "y")):
         for boundary_value in boundary:
             for code in codes:
@@ -111,7 +125,15 @@ def analyze_project(project_path: str, revision_id: str | None = None) -> dict[s
     write_json_atomic(str(report_path), report, overwrite=True)
     if target_revision == project.get("active_revision_id"):
         project["artifacts"]["active_quality_report"] = report_path.relative_to(root).as_posix()
-        project["state"] = "reviewed"
+        transition = transition_project(
+            project,
+            "reviewed",
+            allowed_from={"palette_locked", "reviewed", "approved", "exported"},
+            reason="quality_report_generated",
+        )
+        project["active_approval"] = None
         update_project(root, project)
-    append_event(root, {"event": "analyzed", "revision_id": target_revision, "grid_payload_sha256": grid_hash, "status": report["summary"]["status"]})
+    else:
+        transition = {}
+    append_event(root, {"event": "analyzed", "revision_id": target_revision, "grid_payload_sha256": grid_hash, "status": report["summary"]["status"], **transition})
     return {"status": "success", "command": "analyze", "artifacts": {"quality_report": report_path.relative_to(root).as_posix()}, "warnings": [check["message"] for check in checks if check["severity"] == "warning"], "summary": report["summary"]}

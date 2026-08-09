@@ -3,7 +3,18 @@
   "$id": "https://aj-pindou.local/schemas/manifest.schema.json",
   "type": "object",
   "additionalProperties": false,
-  "required": ["schema_version", "project_id", "revision_id", "grid_payload_sha256", "quality_report_sha256", "palette_ref", "board_profile_ref", "approved_by", "approved_at", "artifacts"],
+  "required": [
+    "schema_version",
+    "project_id",
+    "revision_id",
+    "grid_payload_sha256",
+    "quality_report_sha256",
+    "palette_ref",
+    "board_profile_ref",
+    "approved_by",
+    "approved_at",
+    "artifacts"
+  ],
   "properties": {
     "schema_version": {"const": "1.0.0"},
     "project_id": {"type": "string"},
@@ -14,13 +25,55 @@
     "board_profile_ref": {"$ref": "#/$defs/boardProfileRef"},
     "approved_by": {"type": ["string", "null"]},
     "approved_at": {"type": ["string", "null"]},
-    "artifacts": {"type": "array", "items": {"type": "object", "additionalProperties": false, "required": ["path", "format", "sha256", "purpose"], "properties": {"path": {"type": "string", "minLength": 1}, "format": {"enum": ["svg", "png", "pdf", "csv"]}, "sha256": {"type": "string", "pattern": "^[0-9a-f]{64}$"}, "purpose": {"type": "string", "minLength": 1}}}},
-    "quality_report": {"type": "object", "additionalProperties": false, "required": ["status", "error_count", "warning_count", "info_count"], "properties": {"status": {"enum": ["pass", "warning", "error"]}, "error_count": {"type": "integer", "minimum": 0}, "warning_count": {"type": "integer", "minimum": 0}, "info_count": {"type": "integer", "minimum": 0}}},
+    "artifacts": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["path", "format", "sha256", "purpose"],
+        "properties": {
+          "path": {"type": "string", "minLength": 1},
+          "format": {"enum": ["svg", "png", "pdf", "csv"]},
+          "sha256": {"type": "string", "pattern": "^[0-9a-f]{64}$"},
+          "purpose": {"type": "string", "minLength": 1}
+        }
+      }
+    },
+    "quality_report": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["status", "error_count", "warning_count", "info_count"],
+      "properties": {
+        "status": {"enum": ["pass", "warning", "error"]},
+        "error_count": {"type": "integer", "minimum": 0},
+        "warning_count": {"type": "integer", "minimum": 0},
+        "info_count": {"type": "integer", "minimum": 0}
+      }
+    },
     "diagnostic": {"type": "boolean"},
     "formats": {"type": "array", "items": {"enum": ["svg", "png", "bom", "pdf"]}, "uniqueItems": true}
   },
   "$defs": {
-    "paletteRef": {"type": "object", "additionalProperties": false, "required": ["brand", "palette_id", "version", "payload_sha256"], "properties": {"brand": {"type": "string"}, "palette_id": {"type": "string"}, "version": {"type": "string"}, "payload_sha256": {"type": "string", "pattern": "^[0-9a-f]{64}$"}}},
-    "boardProfileRef": {"type": "object", "additionalProperties": false, "required": ["profile_id", "version", "payload_sha256"], "properties": {"profile_id": {"type": "string"}, "version": {"type": "string"}, "payload_sha256": {"type": "string", "pattern": "^[0-9a-f]{64}$"}}}
+    "paletteRef": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["brand", "palette_id", "version", "payload_sha256"],
+      "properties": {
+        "brand": {"type": "string"},
+        "palette_id": {"type": "string"},
+        "version": {"type": "string"},
+        "payload_sha256": {"type": "string", "pattern": "^[0-9a-f]{64}$"}
+      }
+    },
+    "boardProfileRef": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["profile_id", "version", "payload_sha256"],
+      "properties": {
+        "profile_id": {"type": "string"},
+        "version": {"type": "string"},
+        "payload_sha256": {"type": "string", "pattern": "^[0-9a-f]{64}$"}
+      }
+    }
   }
 }

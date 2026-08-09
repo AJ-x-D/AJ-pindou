@@ -18,6 +18,7 @@ from pindou_core.project.operations import (
     update_project,
 )
 from pindou_core.project.regions import load_regions, region_masks
+from pindou_core.project.state import transition_project
 from pindou_core.quantize.color import ciede2000
 from pindou_core.validation import validate
 
@@ -289,9 +290,15 @@ def quantize_project(project_path: str, explicit_palette: str | None = None, pro
     project["revisions"].append({"revision_id": revision_id, "parent_revision_id": grid["parent_revision_id"], "grid_path": grid_path.relative_to(root).as_posix(), "grid_payload_sha256": payload_hash})
     project["artifacts"]["active_grid"] = grid_path.relative_to(root).as_posix()
     project["artifacts"]["active_quality_report"] = None
-    project["state"] = "palette_locked"
+    transition = transition_project(
+        project,
+        "palette_locked",
+        allowed_from={"grid_fitted", "palette_locked", "reviewed", "approved", "exported"},
+        reason="palette_quantized_to_new_revision",
+    )
+    project["active_approval"] = None
     update_project(root, project)
-    append_event(root, {"event": "palette_quantized", "revision_id": revision_id, "grid_payload_sha256": payload_hash, "palette_payload_sha256": palette_hash, "removed_colors": reduction_changes})
+    append_event(root, {"event": "palette_quantized", "revision_id": revision_id, "grid_payload_sha256": payload_hash, "palette_payload_sha256": palette_hash, "removed_colors": reduction_changes, **transition})
     return {"status": "success", "command": "palette quantize", "artifacts": {"grid": grid_path.relative_to(root).as_posix()}, "warnings": [], "revision_id": revision_id, "grid_payload_sha256": payload_hash, "palette_path": str(palette_path)}
 
 
