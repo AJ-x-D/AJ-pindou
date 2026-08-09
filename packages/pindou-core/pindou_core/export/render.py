@@ -3,9 +3,7 @@ from __future__ import annotations
 import csv
 import html
 import math
-import os
 from collections.abc import Iterable
-from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any
 
@@ -21,6 +19,7 @@ from pindou_core.project.operations import (
     load_project,
     update_project,
 )
+from pindou_core.project.state import transition_project
 from pindou_core.quantize.engine import load_grid
 from pindou_core.validation import validate
 
@@ -185,17 +184,6 @@ def _artifact_record(root: Path, path: Path, output_format: str, purpose: str) -
     }
 
 
-def _approval_metadata(diagnostic: bool, approve_warnings: bool) -> tuple[str | None, str | None]:
-    if diagnostic:
-        return None, None
-    if approve_warnings:
-        approved_by = os.environ.get("PINDOU_APPROVED_BY") or os.environ.get("USERNAME") or os.environ.get("USER") or "pindou-cli"
-    else:
-        approved_by = "quality-gate"
-    approved_at = os.environ.get("PINDOU_APPROVED_AT") or datetime.now(timezone.utc).isoformat().replace("+00:00", "Z")
-    return approved_by, approved_at
-
-
 def export_project(project_path: str, revision_id: str | None = None, formats: list[str] | None = None, *, approve_warnings: bool = False, diagnostic: bool = False, overwrite: bool = False) -> dict[str, Any]:
     root, project = load_project(project_path)
     spec = load_active_spec(root, project)
@@ -205,7 +193,15 @@ def export_project(project_path: str, revision_id: str | None = None, formats: l
     if report["summary"]["error_count"] > 0 and not diagnostic:
         raise QualityGateError(f"质量门禁失败: {report['summary']['error_count']} 个 error")
     if report["summary"]["warning_count"] > 0 and not approve_warnings and not diagnostic:
-        raise QualityGateError("质量报告存在 warning；请显式使用 --approve-warnings")
+        approval = project.get("active_approval")
+        if not approval or not approval.get("warnings_approved"):
+            raise QualityGateError("质量报告存在 warning；请先执行 project approve --approve-warnings")
+    approval = project.get("active_approval")
+    if not diagnostic:
+        if project["state"] not in {"approved", "exported"} or not approval:
+            raise QualityGateError("正式导出前必须显式执行 project approve")
+        if approval["revision_id"] != target_revision or approval["grid_payload_sha256"] != grid_hash:
+            raise QualityGateError("活动批准记录与目标 revision/hash 不匹配")
     selected = formats or spec["export"]["default_formats"]
     selected = list(dict.fromkeys(item.strip().lower() for item in selected if item.strip()))
     unsupported = set(selected) - {"svg", "png", "bom", "pdf"}
@@ -284,7 +280,10 @@ def export_project(project_path: str, revision_id: str | None = None, formats: l
         artifacts["shopping_list_csv"] = shopping_path.relative_to(root).as_posix()
         manifest_artifacts.append(_artifact_record(root, shopping_path, "csv", "shopping_list"))
     quality_report_path = root / f"revisions/{target_revision}/quality-report.json"
-    approved_by, approved_at = _approval_metadata(diagnostic, approve_warnings)
+    if diagnostic:
+        approved_by, approved_at = None, None
+    else:
+        approved_by, approved_at = approval["approved_by"], approval["approved_at"]
     manifest = {
         "schema_version": "1.0.0",
         "project_id": project["project_id"],
@@ -307,7 +306,14 @@ def export_project(project_path: str, revision_id: str | None = None, formats: l
     if not diagnostic:
         project["artifacts"]["exports_by_revision"][target_revision] = manifest_path.relative_to(root).as_posix()
         if target_revision == project.get("active_revision_id"):
-            project["state"] = "exported"
+            transition = transition_project(
+                project,
+                "exported",
+                allowed_from={"approved", "exported"},
+                reason="approved_revision_exported",
+            )
+        else:
+            transition = {}
         update_project(root, project)
-        append_event(root, {"event": "exported", "revision_id": target_revision, "formats": selected, "approved_warnings": approve_warnings})
+        append_event(root, {"event": "exported", "revision_id": target_revision, "formats": selected, "approved_warnings": bool(approval and approval.get("warnings_approved")), **transition})
     return {"status": "success", "command": "export", "artifacts": artifacts, "warnings": [] if report["summary"]["warning_count"] == 0 else ["已显式处理质量 warning"], "revision_id": target_revision}

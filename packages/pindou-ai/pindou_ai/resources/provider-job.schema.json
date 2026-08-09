@@ -1,0 +1,131 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://aj-pindou.local/schemas/provider-job.schema.json",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["schema_version", "provider_job_id", "project_id", "status", "provider", "model", "spec_ref", "style_ref", "source", "privacy", "request", "parameters_sha256", "approval", "attempts", "outputs", "usage", "cost", "created_at", "updated_at"],
+  "properties": {
+    "schema_version": {"const": "1.0.0"},
+    "provider_job_id": {"type": "string", "pattern": "^provider-job-[0-9]{4}$"},
+    "project_id": {"type": "string", "minLength": 1},
+    "status": {"enum": ["planned", "running", "succeeded", "failed"]},
+    "provider": {
+      "type": "object", "additionalProperties": false,
+      "required": ["id", "adapter_version", "endpoint"],
+      "properties": {"id": {"enum": ["openai-images", "fake"]}, "adapter_version": {"type": "string"}, "endpoint": {"type": ["string", "null"]}}
+    },
+    "model": {
+      "type": "object", "additionalProperties": false,
+      "required": ["id", "snapshot"],
+      "properties": {"id": {"type": "string", "minLength": 1}, "snapshot": {"type": ["string", "null"]}}
+    },
+    "spec_ref": {"$ref": "#/$defs/versionRef"},
+    "style_ref": {
+      "type": "object", "additionalProperties": false,
+      "required": ["style_id", "version", "payload_sha256"],
+      "properties": {"style_id": {"type": "string"}, "version": {"type": "string"}, "payload_sha256": {"$ref": "#/$defs/sha256"}}
+    },
+    "source": {
+      "type": "object", "additionalProperties": false,
+      "required": ["path", "sha256", "mime_type", "dimensions"],
+      "properties": {
+        "path": {"type": "string"}, "sha256": {"$ref": "#/$defs/sha256"}, "mime_type": {"type": "string", "pattern": "^image/"},
+        "dimensions": {"$ref": "#/$defs/dimensions"}
+      }
+    },
+    "privacy": {
+      "type": "object", "additionalProperties": false,
+      "required": ["notice_version", "notice", "remote_upload"],
+      "properties": {"notice_version": {"type": "string"}, "notice": {"type": "string", "minLength": 1}, "remote_upload": {"type": "boolean"}}
+    },
+    "included_generation": {
+      "oneOf": [
+        {"type": "null"},
+        {
+          "type": "object", "additionalProperties": false,
+          "required": ["status", "status_reported", "api_opt_in_confirmed"],
+          "properties": {
+            "status": {"enum": ["included_available", "included_unknown", "included_exhausted", "included_rate_limited", "included_unavailable"]},
+            "status_reported": {"type": "boolean"},
+            "api_opt_in_confirmed": {"const": true}
+          }
+        }
+      ]
+    },
+    "request": {
+      "type": "object", "additionalProperties": false,
+      "required": ["prompt", "prompt_sha256", "count", "size", "quality", "output_format", "moderation", "timeout_seconds", "max_retries"],
+      "properties": {
+        "prompt": {"type": "string", "minLength": 1}, "prompt_sha256": {"$ref": "#/$defs/sha256"},
+        "count": {"type": "integer", "minimum": 1, "maximum": 10}, "size": {"enum": ["1024x1024", "1024x1536", "1536x1024"]},
+        "quality": {"enum": ["low", "medium", "high"]}, "output_format": {"const": "png"}, "moderation": {"const": "auto"},
+        "timeout_seconds": {"type": "integer", "minimum": 30, "maximum": 600}, "max_retries": {"type": "integer", "minimum": 0, "maximum": 1}
+      }
+    },
+    "parameters_sha256": {"$ref": "#/$defs/sha256"},
+    "approval": {
+      "oneOf": [
+        {"type": "null"},
+        {
+          "type": "object", "additionalProperties": false,
+          "required": ["approved_by", "approved_at", "privacy_notice_version", "remote_upload_approved", "approved_max_cost_usd", "cost_limit_enforcement"],
+          "properties": {
+            "approved_by": {"type": "string", "minLength": 1}, "approved_at": {"type": "string"}, "privacy_notice_version": {"type": "string"},
+            "remote_upload_approved": {"type": "boolean"}, "approved_max_cost_usd": {"type": "number", "minimum": 0},
+            "cost_limit_enforcement": {"const": "local-preflight-only"}
+          }
+        }
+      ]
+    },
+    "attempts": {
+      "type": "array", "maxItems": 2,
+      "items": {
+        "type": "object", "additionalProperties": false,
+        "required": ["attempt", "status", "request_id", "error", "billing_status"],
+        "properties": {
+          "attempt": {"type": "integer", "minimum": 1, "maximum": 2}, "status": {"enum": ["succeeded", "failed"]},
+          "request_id": {"type": ["string", "null"]}, "error": {"type": ["object", "null"]},
+          "billing_status": {"enum": ["not_charged", "estimated", "unknown"]}
+        }
+      }
+    },
+    "outputs": {
+      "type": "array",
+      "items": {
+        "type": "object", "additionalProperties": false,
+        "required": ["index", "path", "sha256", "mime_type", "dimensions"],
+        "properties": {"index": {"type": "integer", "minimum": 1}, "path": {"type": "string"}, "sha256": {"$ref": "#/$defs/sha256"}, "mime_type": {"const": "image/png"}, "dimensions": {"$ref": "#/$defs/dimensions"}}
+      }
+    },
+    "usage": {"type": ["object", "null"]},
+    "cost": {
+      "type": "object", "additionalProperties": false,
+      "required": ["estimate", "actual"],
+      "properties": {
+        "estimate": {
+          "type": "object", "additionalProperties": false,
+          "required": ["currency", "per_image_output_usd", "expected_output_usd", "maximum_output_usd", "input_text_and_image_cost_included", "billing_hard_cap", "pricing_as_of", "pricing_source"],
+          "properties": {
+            "currency": {"const": "USD"}, "per_image_output_usd": {"type": "number", "minimum": 0}, "expected_output_usd": {"type": "number", "minimum": 0},
+            "maximum_output_usd": {"type": "number", "minimum": 0}, "input_text_and_image_cost_included": {"const": false}, "billing_hard_cap": {"const": false},
+            "pricing_as_of": {"type": "string"}, "pricing_source": {"type": "string", "format": "uri"}
+          }
+        },
+        "actual": {
+          "oneOf": [
+            {"type": "null"},
+            {"type": "object", "additionalProperties": false, "required": ["currency", "amount", "basis", "billing_confirmed"], "properties": {"currency": {"const": "USD"}, "amount": {"type": ["number", "null"], "minimum": 0}, "basis": {"type": "string"}, "billing_confirmed": {"type": "boolean"}}}
+          ]
+        }
+      }
+    },
+    "failure": {"type": "object"},
+    "created_at": {"type": "string"},
+    "updated_at": {"type": "string"}
+  },
+  "$defs": {
+    "sha256": {"type": "string", "pattern": "^[0-9a-f]{64}$"},
+    "dimensions": {"type": "object", "additionalProperties": false, "required": ["width", "height"], "properties": {"width": {"type": "integer", "minimum": 1}, "height": {"type": "integer", "minimum": 1}}},
+    "versionRef": {"type": "object", "additionalProperties": false, "required": ["revision_id", "payload_sha256"], "properties": {"revision_id": {"type": "string"}, "payload_sha256": {"$ref": "#/$defs/sha256"}}}
+  }
+}

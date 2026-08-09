@@ -1,0 +1,85 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://aj-pindou.local/schemas/production-progress.schema.json",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema_version", "progress_id", "project_id", "revision_id", "grid_path",
+    "grid_payload_sha256", "dimensions", "placed_cells", "color_progress",
+    "tiles", "summary", "status", "created_at", "updated_at"
+  ],
+  "properties": {
+    "schema_version": {"const": "1.0.0"},
+    "progress_id": {"type": "string", "pattern": "^progress-[A-Za-z0-9_-]+$"},
+    "project_id": {"type": "string", "minLength": 1},
+    "revision_id": {"type": "string", "minLength": 1},
+    "grid_path": {"type": "string", "pattern": "^revisions/[^/]+/grid\\.json$"},
+    "grid_payload_sha256": {"type": "string", "pattern": "^[0-9a-f]{64}$"},
+    "dimensions": {"$ref": "#/$defs/dimensions"},
+    "placed_cells": {
+      "type": "array", "uniqueItems": true,
+      "items": {"$ref": "#/$defs/point"}
+    },
+    "color_progress": {
+      "type": "object",
+      "additionalProperties": {"$ref": "#/$defs/counts"}
+    },
+    "tiles": {
+      "type": "array",
+      "items": {"$ref": "#/$defs/tile"}
+    },
+    "summary": {"$ref": "#/$defs/counts"},
+    "status": {"enum": ["not_started", "in_progress", "complete"]},
+    "created_at": {"type": "string", "format": "date-time"},
+    "updated_at": {"type": "string", "format": "date-time"}
+  },
+  "$defs": {
+    "dimensions": {
+      "type": "object", "additionalProperties": false,
+      "required": ["width", "height"],
+      "properties": {
+        "width": {"type": "integer", "minimum": 1, "maximum": 200},
+        "height": {"type": "integer", "minimum": 1, "maximum": 200}
+      }
+    },
+    "point": {
+      "type": "object", "additionalProperties": false,
+      "required": ["x", "y"],
+      "properties": {
+        "x": {"type": "integer", "minimum": 0},
+        "y": {"type": "integer", "minimum": 0}
+      }
+    },
+    "counts": {
+      "type": "object", "additionalProperties": false,
+      "required": ["total", "placed", "remaining"],
+      "properties": {
+        "total": {"type": "integer", "minimum": 0},
+        "placed": {"type": "integer", "minimum": 0},
+        "remaining": {"type": "integer", "minimum": 0}
+      }
+    },
+    "tile": {
+      "type": "object", "additionalProperties": false,
+      "required": ["tile_x", "tile_y", "tile_index", "bounds", "total", "placed", "remaining"],
+      "properties": {
+        "tile_x": {"type": "integer", "minimum": 0},
+        "tile_y": {"type": "integer", "minimum": 0},
+        "tile_index": {"type": "integer", "minimum": 1},
+        "bounds": {
+          "type": "object", "additionalProperties": false,
+          "required": ["x0", "y0", "x1", "y1"],
+          "properties": {
+            "x0": {"type": "integer", "minimum": 0},
+            "y0": {"type": "integer", "minimum": 0},
+            "x1": {"type": "integer", "minimum": 1},
+            "y1": {"type": "integer", "minimum": 1}
+          }
+        },
+        "total": {"type": "integer", "minimum": 0},
+        "placed": {"type": "integer", "minimum": 0},
+        "remaining": {"type": "integer", "minimum": 0}
+      }
+    }
+  }
+}

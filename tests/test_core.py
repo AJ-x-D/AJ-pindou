@@ -1,13 +1,13 @@
 from __future__ import annotations
 
 import csv
+import hashlib
 import json
 import os
 import subprocess
 import sys
 import tempfile
 import unittest
-import hashlib
 import zipfile
 from pathlib import Path
 
@@ -16,16 +16,21 @@ from PIL import Image
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "packages" / "pindou-core"))
+sys.path.insert(0, str(ROOT / "packages" / "pindou-ai"))
 
 from pindou_core.analyze.report import analyze_project
+from pindou_core.candidates.features import attach_feature_map, confirm_features
+from pindou_core.candidates.service import register_candidate, select_candidate
 from pindou_core.canonical import file_sha256, read_json
+from pindou_core.errors import ConstraintError, QualityGateError
 from pindou_core.export.render import export_project
 from pindou_core.grid.fit import fit_grid, source_grid_payload_sha256
 from pindou_core.palette import load_palette, palette_payload_sha256
-from pindou_core.project.operations import init_project
+from pindou_core.project.operations import approve_project, init_project
 from pindou_core.project.regions import attach_regions
 from pindou_core.quantize.color import ciede2000
 from pindou_core.quantize.engine import quantize_project
+from pindou_core.style import list_style_packs, load_style_pack
 
 
 class CoreContractTests(unittest.TestCase):
@@ -56,6 +61,7 @@ class CoreContractTests(unittest.TestCase):
     def test_skill_bundle_contains_the_declared_core_wheel(self):
         skill_root = ROOT / "skills" / "make-pindou-pattern"
         manifest = json.loads((skill_root / "runtime" / "manifest.json").read_text(encoding="utf-8"))
+        self.assertEqual(manifest["schema_version"], 2)
         wheel = skill_root / "runtime" / manifest["core"]["wheel"]
         self.assertTrue(wheel.is_file())
         self.assertEqual(manifest["core"]["version"], __import__("pindou_core").__version__)
@@ -69,7 +75,38 @@ class CoreContractTests(unittest.TestCase):
                     continue
                 relative = source.relative_to(package_root).as_posix()
                 self.assertIn(f"pindou_core/{relative}", names, relative)
-                self.assertEqual(archive.read(f"pindou_core/{relative}"), source.read_bytes(), relative)
+                bundled = archive.read(f"pindou_core/{relative}")
+                checkout = source.read_bytes()
+                if source.suffix.lower() in {".py", ".json"}:
+                    bundled = bundled.replace(b"\r\n", b"\n").replace(b"\r", b"\n")
+                    checkout = checkout.replace(b"\r\n", b"\n").replace(b"\r", b"\n")
+                self.assertEqual(bundled, checkout, relative)
+
+    def test_skill_bundle_contains_the_declared_ai_wheel(self):
+        import pindou_ai
+
+        skill_root = ROOT / "skills" / "make-pindou-pattern"
+        manifest = json.loads((skill_root / "runtime" / "manifest.json").read_text(encoding="utf-8"))
+        wheel = skill_root / "runtime" / manifest["ai"]["wheel"]
+        self.assertTrue(wheel.is_file())
+        self.assertEqual(manifest["ai"]["distribution"], "pindou-ai")
+        self.assertEqual(manifest["ai"]["version"], pindou_ai.__version__)
+        self.assertEqual(hashlib.sha256(wheel.read_bytes()).hexdigest(), manifest["ai"]["sha256"])
+        package_root = ROOT / "packages" / "pindou-ai" / "pindou_ai"
+        with zipfile.ZipFile(wheel) as archive:
+            names = set(archive.namelist())
+            self.assertFalse(any(name.startswith("build/") for name in names))
+            for source in package_root.rglob("*"):
+                if not source.is_file() or "__pycache__" in source.parts or "build" in source.parts:
+                    continue
+                relative = source.relative_to(package_root).as_posix()
+                self.assertIn(f"pindou_ai/{relative}", names, relative)
+                bundled = archive.read(f"pindou_ai/{relative}")
+                checkout = source.read_bytes()
+                if source.suffix.lower() in {".py", ".json"}:
+                    bundled = bundled.replace(b"\r\n", b"\n").replace(b"\r", b"\n")
+                    checkout = checkout.replace(b"\r\n", b"\n").replace(b"\r", b"\n")
+                self.assertEqual(bundled, checkout, relative)
 
     def test_packaged_resources_match_checkout_resources(self):
         package_root = ROOT / "packages" / "pindou-core" / "pindou_core" / "resources"
@@ -77,6 +114,7 @@ class CoreContractTests(unittest.TestCase):
             *(Path("schemas") / path.name for path in sorted((ROOT / "schemas").glob("*.json"))),
             *(Path("data") / "board-profiles" / path.name for path in sorted((ROOT / "data" / "board-profiles").glob("*.json"))),
             *(Path("data") / "palettes" / path.name for path in sorted((ROOT / "data" / "palettes").glob("*.json"))),
+            *(Path("data") / "style-packs" / path.name for path in sorted((ROOT / "data" / "style-packs").glob("*.json"))),
         ]
         for relative in relative_paths:
             checkout_path = ROOT / relative
@@ -107,6 +145,9 @@ class CoreContractTests(unittest.TestCase):
             quantize_project(str(project_path))
             report = analyze_project(str(project_path))
             self.assertEqual(report["summary"]["error_count"], 0)
+            with self.assertRaises(QualityGateError):
+                export_project(str(project_path), formats=["svg"])
+            approve_project(str(project_path))
             result = export_project(str(project_path), formats=["svg", "png", "bom"])
             self.assertTrue((project_path / "revisions/rev-0001/grid.json").exists())
             self.assertTrue((project_path / "revisions/rev-0001/quality-report.json").exists())
@@ -138,6 +179,7 @@ class CoreContractTests(unittest.TestCase):
             fit_grid(str(project_path), str(input_path), "known-grid")
             quantize_project(str(project_path))
             analyze_project(str(project_path))
+            approve_project(str(project_path), approve_warnings=True)
             export_project(str(project_path), formats=["svg", "png", "bom", "pdf"], approve_warnings=True)
 
             grid = read_json(str(project_path / "revisions/rev-0001/grid.json"))
@@ -222,6 +264,172 @@ class CoreContractTests(unittest.TestCase):
             meta = read_json(str(project_path / "intermediates/source-grid-0001.meta.json"))
             self.assertEqual(meta["sampling_mode"], "continuous-dominant")
             self.assertEqual(meta["dimensions"], {"width": 29, "height": 29})
+
+    def test_style_packs_and_local_candidate_selection_flow(self):
+        styles = list_style_packs()
+        self.assertEqual([item["style_id"] for item in styles], ["chibi-bust", "faithful-flat", "pet-mascot", "retro-outline"])
+        for item in styles:
+            style, digest, path = load_style_pack(item["style_id"], item["version"])
+            self.assertEqual(style["style_id"], item["style_id"])
+            self.assertEqual(digest, item["payload_sha256"])
+            self.assertTrue(path.exists())
+
+        spec = json.loads((ROOT / "fixtures" / "spec-basic.json").read_text(encoding="utf-8"))
+        spec["design"]["mode"] = "stylized"
+        spec["design"]["style"] = {"style_id": "chibi-bust", "version": "1.0.0", "params": {}}
+        with tempfile.TemporaryDirectory() as temp:
+            temp_root = Path(temp)
+            spec_path = temp_root / "spec.json"
+            source_path = ROOT / "fixtures" / "test-4x4.ppm"
+            candidate_input = temp_root / "candidate.png"
+            project_path = temp_root / "project"
+            spec_path.write_text(json.dumps(spec, ensure_ascii=False), encoding="utf-8")
+            Image.new("RGB", (4, 4), (240, 30, 30)).save(candidate_input)
+            init_project(str(spec_path), str(project_path))
+            result = register_candidate(
+                str(project_path),
+                str(candidate_input),
+                style_id="chibi-bust",
+                source_path=str(source_path),
+            )
+            project = read_json(str(project_path / "project.json"))
+            self.assertEqual(project["state"], "candidates_ready")
+            self.assertTrue((project_path / result["artifacts"]["contact_sheet"]).exists())
+            self.assertTrue((project_path / result["artifacts"]["palette_proxy"]).exists())
+            quality = read_json(str(project_path / result["artifacts"]["quality_report"]))
+            self.assertEqual(
+                set(quality["metrics"]),
+                {"feature_survival", "isolated_cells", "small_components", "color_count"},
+            )
+            self.assertLessEqual(quality["metrics"]["color_count"], spec["palette"]["max_colors"])
+            self.assertTrue(quality["palette_proxy"]["approximate"])
+            with self.assertRaises(ConstraintError):
+                fit_grid(str(project_path), str(source_path), "known-grid")
+            select_candidate(str(project_path), result["candidate_id"], selected_by="test-user")
+            feature_map_path = temp_root / "features.json"
+            feature_map_path.write_text(
+                json.dumps(
+                    {
+                        "schema_version": "1.0.0",
+                        "candidate_id": result["candidate_id"],
+                        "coordinate_space": "normalized-0-1-top-left",
+                        "features": [
+                            {
+                                "feature_id": "left-eye",
+                                "label": "左眼",
+                                "priority": "critical",
+                                "geometry": {"type": "point", "coordinates": [[0.35, 0.35]]},
+                                "confidence": 1.0,
+                                "user_confirmed": False,
+                            },
+                            {
+                                "feature_id": "hair-shape",
+                                "label": "发型轮廓",
+                                "priority": "high",
+                                "geometry": {"type": "polygon", "coordinates": [[0.2, 0.1], [0.8, 0.1], [0.7, 0.4]]},
+                                "confidence": 0.9,
+                                "user_confirmed": False,
+                            },
+                        ],
+                    },
+                    ensure_ascii=False,
+                ),
+                encoding="utf-8",
+            )
+            attach_feature_map(str(project_path), str(feature_map_path))
+            confirmed = confirm_features(str(project_path), confirm_all=True, confirmed_by="test-user")
+            self.assertEqual(set(confirmed["confirmed_features"]), {"left-eye", "hair-shape"})
+            self.assertEqual(read_json(str(project_path / "project.json"))["state"], "features_confirmed")
+            candidate_path = project_path / result["artifacts"]["candidate"]
+            fit_result = fit_grid(str(project_path), str(candidate_path), "known-grid")
+            self.assertIn("feature_protected_regions", fit_result["artifacts"])
+            candidate_set = read_json(str(project_path / result["artifacts"]["candidate_set"]))
+            self.assertEqual(file_sha256(str(project_path / candidate_set["source"]["path"])), candidate_set["source"]["sha256"])
+            candidate = candidate_set["candidates"][0]
+            self.assertEqual(candidate["mime_type"], "image/png")
+            self.assertIsNotNone(candidate["feature_map"])
+            self.assertIsNotNone(candidate["proxies"]["palette_preview"])
+            quantize_project(str(project_path))
+            grid = read_json(str(project_path / "revisions/rev-0001/grid.json"))
+            self.assertEqual(set(grid["protected_region_refs"]), {"feature-left-eye", "feature-hair-shape"})
+            analyze_project(str(project_path))
+            approve_project(str(project_path), approve_warnings=True, approved_by="test-user")
+            export_project(str(project_path), formats=["png", "bom"], approve_warnings=True)
+            project = read_json(str(project_path / "project.json"))
+            self.assertEqual(project["state"], "exported")
+            self.assertEqual(project["selected_candidate_id"], result["candidate_id"])
+            events = [json.loads(line) for line in (project_path / "events/project-events.jsonl").read_text(encoding="utf-8").splitlines()]
+            self.assertTrue(any(event.get("event") == "candidate_selected" for event in events))
+            self.assertTrue(any(event.get("candidate_stage") == "selected" for event in events))
+
+    def test_string_style_lock_is_enforced(self):
+        spec = json.loads((ROOT / "fixtures" / "spec-basic.json").read_text(encoding="utf-8"))
+        spec["design"]["mode"] = "stylized"
+        spec["design"]["style"] = "chibi-bust@1.0.0"
+        with tempfile.TemporaryDirectory() as temp:
+            temp_root = Path(temp)
+            spec_path = temp_root / "spec.json"
+            candidate_path = temp_root / "candidate.png"
+            project_path = temp_root / "project"
+            spec_path.write_text(json.dumps(spec), encoding="utf-8")
+            Image.new("RGB", (8, 8), "red").save(candidate_path)
+            init_project(str(spec_path), str(project_path))
+            with self.assertRaises(ConstraintError):
+                register_candidate(str(project_path), str(candidate_path), style_id="faithful-flat")
+
+    def test_cli_main_module_guard_and_run_candidate_flow(self):
+        env = os.environ.copy()
+        env["PYTHONPATH"] = str(ROOT / "packages" / "pindou-core")
+        module = subprocess.run(
+            [sys.executable, "-m", "pindou_core.cli.main", "style", "list", "--json"],
+            cwd=ROOT,
+            env=env,
+            capture_output=True,
+            text=True,
+            encoding="utf-8",
+            check=False,
+        )
+        self.assertEqual(module.returncode, 0)
+        self.assertEqual(json.loads(module.stdout)["status"], "success")
+
+        spec = json.loads((ROOT / "fixtures" / "spec-basic.json").read_text(encoding="utf-8"))
+        spec["design"]["mode"] = "stylized"
+        spec["design"]["style"] = {"style_id": "chibi-bust", "version": "1.0.0", "params": {}}
+        with tempfile.TemporaryDirectory() as temp:
+            temp_root = Path(temp)
+            spec_path = temp_root / "spec.json"
+            candidate_path = temp_root / "candidate.png"
+            project_path = temp_root / "project"
+            spec_path.write_text(json.dumps(spec), encoding="utf-8")
+            Image.new("RGB", (12, 12), "blue").save(candidate_path)
+            command = [
+                sys.executable,
+                "-m",
+                "pindou_core",
+                "run",
+                "--spec",
+                str(spec_path),
+                "--out",
+                str(project_path),
+                "--input",
+                str(ROOT / "fixtures" / "test-4x4.ppm"),
+                "--candidate",
+                str(candidate_path),
+                "--style",
+                "chibi-bust",
+                "--mode",
+                "known-grid",
+                "--formats",
+                "png,bom",
+                "--approve-warnings",
+                "--json",
+            ]
+            process = subprocess.run(command, cwd=ROOT, env=env, capture_output=True, text=True, encoding="utf-8", check=False)
+            self.assertEqual(process.returncode, 0, process.stderr or process.stdout)
+            self.assertEqual(json.loads(process.stdout)["status"], "success")
+            project = read_json(str(project_path / "project.json"))
+            self.assertEqual(project["state"], "exported")
+            self.assertEqual(project["selected_candidate_id"], "candidate-0001")
 
     def test_cli_json_error_uses_constraint_exit_code(self):
         env = os.environ.copy()

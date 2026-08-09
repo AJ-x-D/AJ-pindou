@@ -1,0 +1,17 @@
+{
+  "schema_version": "1.0.0",
+  "style_id": "chibi-bust",
+  "version": "1.0.0",
+  "display_name": {"zh": "Q 版头像", "en": "Chibi Bust"},
+  "subjects": ["human"],
+  "grid": {"minimum": 29, "recommended": [29, 58], "notes": "29 格适合单人头像；眼镜、复杂发饰或更强身份保持建议 58 格。"},
+  "composition": {"crop": "bust", "subject_fill_percent": 84, "head_to_body_ratio": 0.85, "safe_margin_cells": 2},
+  "visual": {"outline": "medium", "shading_steps": 3, "color_budget": 18, "background_detail": "minimal", "dithering_default": "off"},
+  "preserve_features": ["face-shape", "hair-silhouette", "eyewear", "signature-accessories", "primary-clothing-colors"],
+  "prompt": {
+    "positive": "Create a recognizable chibi bust with a large head and short neck while preserving face shape, hair silhouette, eyewear, signature accessories and primary clothing colors; use clean clustered shapes and simple shading.",
+    "negative": ["generic face", "changed hairstyle", "missing eyewear", "full body", "realistic skin texture", "fine loose strands", "busy background", "dithered noise"]
+  },
+  "provider_capabilities": ["image-reference", "identity-reference"],
+  "provenance": {"source": "AJ-pindou research synthesis 2026-08-09", "license": "MIT", "status": "calibration-pending", "notes": "Identity scoring must remain advisory until blind human evaluation is complete."}
+}

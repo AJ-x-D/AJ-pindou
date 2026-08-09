@@ -33,3 +33,7 @@ def palette_dir() -> Path:
 
 def board_profile_dir() -> Path:
     return _resource_root() / "data" / "board-profiles"
+
+
+def style_pack_dir() -> Path:
+    return _resource_root() / "data" / "style-packs"

@@ -1,0 +1,17 @@
+{
+  "schema_version": "1.0.0",
+  "style_id": "retro-outline",
+  "version": "1.0.0",
+  "display_name": {"zh": "复古粗轮廓", "en": "Retro Outline"},
+  "subjects": ["human", "pet", "object", "logo", "general"],
+  "grid": {"minimum": 29, "recommended": [29, 58], "notes": "以小尺寸辨识和连通色块为优先，适合 29 格。"},
+  "composition": {"crop": "adaptive", "subject_fill_percent": 80, "head_to_body_ratio": null, "safe_margin_cells": 1},
+  "visual": {"outline": "thick", "shading_steps": 2, "color_budget": 12, "background_detail": "none", "dithering_default": "off"},
+  "preserve_features": ["outer-contour", "pose", "signature-accessories", "primary-color-blocks"],
+  "prompt": {
+    "positive": "Convert the subject into a readable retro sprite with a strong connected outline, large clustered color regions, at most two shading levels, preserved pose and signature accessories, and a transparent or plain background.",
+    "negative": ["anti-aliased edges", "thin lines", "single-pixel noise", "gradient shading", "busy background", "dithered texture", "micro-detail"]
+  },
+  "provider_capabilities": ["image-reference", "exact-resolution"],
+  "provenance": {"source": "AJ-pindou research synthesis 2026-08-09", "license": "MIT", "status": "calibration-pending", "notes": "First-batch utility style for small boards, logos and game characters; exact-resolution capability remains optional and must not create SD-piXL-specific architecture."}
+}
