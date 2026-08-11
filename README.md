@@ -6,6 +6,8 @@
 
 ## 中文
 
+![AJ-pindou 中文拼豆图案工作流](docs/assets/aj-pindou-workflow-zh.png)
+
 ### 一句话说明
 
 这个项目有三部分：
@@ -69,6 +71,8 @@ Studio 只绑定 `127.0.0.1`，编辑保存在可恢复 session 中；提交会�
 代码采用 [MIT License](LICENSE)。第三方代码、资料和许可说明见 [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md)。
 
 ## English
+
+![AJ-pindou fuse-bead workflow](docs/assets/aj-pindou-workflow-en.png)
 
 ### In one sentence
 
